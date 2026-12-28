@@ -168,9 +168,9 @@ section{padding:72px 0}
 </div></div></section>
 </main>
 <dialog id="hop" aria-labelledby="hopt"><h3 id="hopt">Mở bằng trình duyệt để tải</h3>
-<p>Zalo và Facebook không cho tải tệp cài app. Nếu trình duyệt chưa tự mở:</p>
+<p id="hopp">Zalo và Facebook không cho tải tệp cài app. Bấm nút dưới đây, hoặc tự mở:</p>
 <ol><li><div><b>Bấm dấu ⋮ ở góc trên bên phải</b></div></li><li><div><b>Chọn mở bằng trình duyệt</b></div></li><li><div><b>Bấm Tải cho điện thoại</b></div></li></ol>
-<div class="hang"><button class="phu dam" type="button" id="cheplink">Chép link trang</button><button class="phu" type="button" id="donghop">Đóng</button></div></dialog>
+<div class="hang"><a class="phu dam" id="motd" href="intent://hainv77.github.io/autofree-mu/?tai=dt#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end">Mở trình duyệt</a><button class="phu" type="button" id="cheplink">Chép link trang</button><button class="phu" type="button" id="donghop">Đóng</button></div></dialog>
 <footer><div class="w nhat">AutoFree là công cụ độc lập, không phải sản phẩm của nhà phát hành game MU.</div></footer>
 <script>
 const lay=i=>document.getElementById(i),TRANG='https://hainv77.github.io/autofree-mu/';
@@ -180,10 +180,12 @@ n.textContent=ok?'Đã chép':loi;setTimeout(()=>n.textContent=cu,2500)}
 lay('chep').addEventListener('click',e=>chep(e.currentTarget,'0842860000','Hãy chép tay số trên'));
 lay('cheplink').addEventListener('click',e=>chep(e.currentTarget,TRANG,'Chưa chép được'));
 lay('donghop').addEventListener('click',()=>lay('hop').close());
-// Trình xem web trong Zalo, Facebook... chặn tải APK: chuyển sang trình duyệt của máy, không được thì hiện cách mở
-const ua=navigator.userAgent,trongApp=/Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|; wv\)/i.test(ua);
-lay('taidt').addEventListener('click',e=>{if(!trongApp)return;e.preventDefault();lay('hop').showModal();
-if(/Android/i.test(ua))location.href='intent://hainv77.github.io/autofree-mu/?tai=dt#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'});
+// Trình xem web trong Zalo, Facebook... chặn tải APK và có khi không khai tên. Trên Android chỉ tải thẳng khi chắc là trình duyệt thật; luôn hiện hướng dẫn
+const ua=navigator.userAgent,android=/Android/i.test(ua),hang=((navigator.userAgentData||{}).brands||[]).map(b=>b.brand).join('|');
+const that=/SamsungBrowser|Firefox|MiuiBrowser|EdgA|OPR|coc_coc|UCBrowser|HuaweiBrowser|HeyTapBrowser|VivoBrowser/i.test(ua)||/Google Chrome|Microsoft Edge|Opera|Brave|Samsung|Yandex|Vivaldi/i.test(hang);
+const trongApp=android&&(!that||/Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|; wv\)/i.test(ua)||/WebView/i.test(hang));
+function hien(tai){if(tai){lay('hopt').textContent='Đang tải AutoFree';lay('hopp').textContent='Xem ở thanh thông báo của điện thoại. Không thấy tải thì mở trang bằng trình duyệt khác:'}const h=lay('hop');try{h.showModal()}catch(_){h.setAttribute('open','')}}
+lay('taidt').addEventListener('click',e=>{if(!android)return;if(trongApp)e.preventDefault();hien(!trongApp)});
 if(!trongApp&&/[?&]tai=dt/.test(location.search)){history.replaceState(null,'',location.pathname);location.href=lay('taidt').href}
 </script>
 </body></html>
