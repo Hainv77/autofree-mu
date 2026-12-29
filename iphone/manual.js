@@ -13,8 +13,8 @@ const loiKhoa = (k) => (k.endsWith("szKS_Mode") ? "szKS_Mode" : k.split("_").fin
 const phanTram = (lo) => lo.includes("Percent") || lo.startsWith("nKSBoss") || lo.startsWith("nHP"), mang = (v) => (Array.isArray(v) ? v : []), bang = (v) => (v && typeof v === "object" && !Array.isArray(v) ? structuredClone(v) : {}), co = (v, s) => mang(v).some((x) => String(x) === s);
 export const hm = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
 export function giay(s) { const x = /^(\d{1,2})(?:[:h](\d{2})?)?$/.exec(s.trim()); if (!x) return -1; const g = +x[1], p = +(x[2] ?? 0); return p > 59 || g * 60 + p > 1440 ? -1 : (g * 60 + p) * 60; }
-/** "8:00-12:00, 20:00-23:30" -> [[tu, den]]; null = sai. */
-export function docKhung(x, choTrong) { const r = []; for (const p of x.split(",")) { if (!p.trim() && choTrong) continue; const q = p.trim().split(/\s*-\s*/), a = q.length === 2 ? giay(q[0]) : -1, z = q.length === 2 ? giay(q[1]) : -1; if (a < 0 || z <= a) return null; r.push([a, z]); } return r; }
+/** "8:00-12:00, 22:00-3:00" -> [[tu, den]]; null = sai. */
+export function docKhung(x, choTrong) { const r = []; for (const p of x.split(",")) { if (!p.trim() && choTrong) continue; const q = p.trim().split(/\s*-\s*/), a = q.length === 2 ? giay(q[0]) : -1, z = q.length === 2 ? giay(q[1]) : -1; if (a < 0 || z < 0 || z === a || (choTrong && z < a)) return null; r.push([a, z]); } return r; }
 const chuKhung = (v) => mang(v).filter(Array.isArray).map((a) => hm(a[0]) + "-" + hm(a[1])).join(", ");
 
 export class Manual {
@@ -180,7 +180,7 @@ export class Manual {
   gio(t, ten, k) {
     const v = mang(this.c.gia(k[0])), s = JSON.stringify(v), ca = !v.length || ["[[0,86400]]", "[[0,86400,1]]", "[[0,86399]]"].includes(s), dem = s === "[[0,21600]]", MAU = { ca: [[0, 86400]], dem: [[0, 21600]], tu: [[28800, 43200]] };
     t.append(el("div", "khoi", el("span", "", ten), doan([["ca", "Cả ngày"], ["dem", "0h đến 6h"], ["tu", "Tự chọn"]], ca ? "ca" : dem ? "dem" : "tu", (x) => this.datVe(MAU[x], ...k)))); if (ca || dem) return;
-    const e = nhap(t, "Giờ bắt đầu và kết thúc, nhiều khung cách nhau dấu phẩy", chuKhung(v)); this.b.nghe(e, (x) => { const r = docKhung(x); if (!r) return loi(e, "Ví dụ 8:00-12:00, 20:00-23:30"); this.dat(r, ...k); });
+    const e = nhap(t, "Giờ bắt đầu và kết thúc, nhiều khung cách nhau dấu phẩy", chuKhung(v)); this.b.nghe(e, (x) => { const r = docKhung(x); if (!r) return loi(e, "Ví dụ 8:00-12:00, 22:00-3:00"); this.dat(r, ...k); });
   }
   /** Hoat dong bo qua khi dang trong pho ban: [{szName, tbIgnoreTimes: [[tu, den]]}]. */
   boQua(t, ten, k) {
