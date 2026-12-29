@@ -1,0 +1,5 @@
+{
+  "name": "AutoFree", "short_name": "AutoFree", "description": "Chỉnh AutoFree trên máy tính từ iPhone.", "lang": "vi",
+  "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait", "background_color": "#f4f6f5", "theme_color": "#f4f6f5",
+  "icons": [{ "src": "hinh/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }, { "src": "hinh/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
