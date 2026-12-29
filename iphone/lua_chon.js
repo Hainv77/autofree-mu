@@ -1,8 +1,12 @@
 // Bang lua chon, chep tu Manual.java (luaChon, nhieu, HE_PHAI, TEN_*). Doi ben Android thi doi theo.
 const HPB = [["LUA", "Lửa"], ["BANG", "Băng"], ["GIO", "Gió"], ["DAT", "Đất"], ["SET", "Sét"], ["NUOC", "Nước"]], KHONG = [["OFF", "Không mua"], ["20000LockedCoin", "20000 Coin khóa"]], DS = [["OFF", "Tắt"], ["LIST", "Trong danh sách"], ["ALL", "Tất cả"]];
 const THUOC_TINH = [["excellentDamageChance", "Tỉ lệ sát thương hoàn hảo"], ["attackSpeed", "Tốc độ đánh"], ["client_physAndWizBaseDmgByLevel", "Sát thương theo cấp"], ["client_physAndWizBaseDmg_mul", "Sát thương tăng theo %"], ["healthAfterMonsterKillAbsolute", "Hồi HP khi giết quái"], ["manaAfterMonsterKillAbsolute", "Hồi MP khi giết quái"], ["maximumHealth_mul", "HP tối đa"], ["maximumMana_mul", "MP tối đa"], ["damageReceiveDecrement", "Giảm sát thương nhận"], ["damageReflection", "Phản sát thương"], ["defenseRatePvm_mul", "Tỉ lệ phòng thủ"], ["moneyAmountRate", "Tăng tiền rơi"]];
+const GIO_KU = [["39600", "11 giờ"], ["54000", "15 giờ"], ["68400", "19 giờ"], ["82800", "23 giờ"]];
+/** Danh sach tool luu dang so. */
+export const LA_SO = new Set(["tbStartTimes", "tbVaoDongTimes", "tbBoxOpenTimes", "tbBuyEquipTimes", "tbMapBoss", "tbBoxesToOpen"]);
 /** Muc chon mot. */
 export const MOT = {
+  szCheDoCo: [["HO_KY", "Hộ Kỳ: lấy cờ"], ["BAO_KE", "Bảo Kê: đánh quanh cờ"]], szCheDoKhoang: [["DAO_KHOANG", "Đào khoáng"], ["BAO_KE", "Bảo Kê: chỉ đánh"]], szDoMode: [["ChiDanhBoss", "Chỉ đánh boss"], ["BossVaQuai", "Đánh cả quái"]], szAutoMode: [["CHI_NHAT_MANH_DA", "Chỉ nhặt mảnh đá"], ["DAY_DU", "Nhặt chìa, mở rương"]], szBuffType: [["ELF_FIX_POS", "Vị trí đã ghi"], ["TIM_ELF", "Tìm Elf theo tên"]], szElementPlanMode: [["AUTO", "Giữ như đang dùng"], ["1", "Phương án 1"], ["2", "Phương án 2"]], szCongThu: [["OFF", "Tắt"], ["TRAI", "Cổng trái"], ["GIUA", "Cổng giữa"], ["PHAI", "Cổng phải"]],
   szPartyMode: [["SINGLE", "Đi một mình"], ["PARTY", "Đi theo đội"]], szNhanThuong: [["THUONG", "x1"], ["X2", "x2"], ["X3", "x3"], ["X4", "x4"], ["X5", "x5"], ["X6", "x6"]], szSelectFloorMode: [["AUTO", "Tự chọn tầng"], ["MANUAL", "Theo số đã nhập"]],
   szPhucLoiMode: [["OFF", "Không dùng"], ["AUTO", "Tự động"], ["MANUAL", "Theo số"]], szPhanKhang: [["OFF", "Tắt"], ["BI_DONG", "Đánh trả"], ["CHU_DONG", "Chủ động"]], szPrivateCmdMode: DS, szMemberMode: DS, szAutoInvite: DS, szAutoJoin: DS,
   szKS_Mode: [["OFF", "Vẫn đánh"], ["KS", "Cướp boss"], ["IGNORE_BOSS", "Bỏ qua"]], szModeKeoXe: [["OFF", "Đi riêng"], ["LEADER", "Theo đội trưởng"]], szBossSelectionMode: [["ALL", "Đi mọi nơi"], ["TRAIN_POS", "Ưu tiên bãi luyện công"]], szRewardType: [["OFF", "Không chọn"], ["DEVIL", "Vé Devil Square"], ["BLOOD", "Vé Blood Castle"]],
@@ -11,6 +15,7 @@ export const MOT = {
 };
 /** Muc tick nhieu. */
 export const NHIEU = {
+  tbStartTimes: GIO_KU, tbVaoDongTimes: GIO_KU, tbBoxOpenTimes: GIO_KU, tbBuyEquipTimes: GIO_KU, tbMapBoss: [["1090003", "Thiên Đường"], ["1090013", "Luyện Ngục"], ["1090023", "Vực Sâu"], ["1090033", "Dịch Bệnh"]], tbBoxesToOpen: [["1", "Rương thường"], ["2", "Rương bạc"], ["3", "Rương Hoàng Kim"]],
   tbBoQuaKhongTanCong: [["SAME_GUILD", "Cùng guild"], ["SAME_UNION_CAMP", "Cùng liên minh"]], tbPickupTypes: [["TRANG_BI_DO", "Trang bị đỏ"], ["TRANG_BI_LUC", "Trang bị lục"], ["NGUYEN_LIEU", "Nguyên liệu"], ["GEM", "Gem"], ["SACH_KY_NANG", "Sách kỹ năng"], ["QUANG_DA_QUY", "Quặng đá quý"]],
   tbMonsterBoss: [["1", "Boss đỏ"], ["4", "Boss Hoàng Kim"]], tbLoaiBanDo: [["1", "Bản đồ thường"], ["2", "Bản đồ khóa"]], tbBossMapTypeIndex: [["0", "Bản đồ thường"], ["1", "Bản đồ VIP"], ["100", "Bản đồ Liên Server"]], tbAllowTradable: [["Bless", "Ngọc Bless"], ["Soul", "Ngọc Soul"], ["Chaos", "Ngọc Chaos"]], tbThuocTinh: THUOC_TINH, tbThuocTinhTach: THUOC_TINH,
   tbLoaiTrai: [["105002", "Trái Sức Mạnh"], ["105003", "Trái Nhanh Nhẹn"], ["105004", "Trái Thể Chất"], ["105005", "Trái Trí Tuệ"], ["105006", "Trái SD"], ["105007", "Trái Liên Kích"], ["105008", "Trái Chỉ Huy"], ["105009", "Trái Liên Kích Siêu"], ["105010", "Trái SD Thần Dụ"]], tbCongViec: [["CONG_THANH", "Công thành"], ["THU_THANH", "Thủ thành"], ["SAN_BOSS_THU_VE", "Săn boss Thủ Vệ"]],

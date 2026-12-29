@@ -1,7 +1,7 @@
 // Man cai dat Manual, chuyen tu Manual.java. Chi co cac muc tool lam theo; muc chua ho tro khong co trong du_lieu/mau.json nen khong hien.
 import { HD, TI, BO, boss, luon } from "./cai_dat.js";
-import { el, chu, nho, the, nut, dong, gat, doan, o, nhap, loi, hetLoi, hinh, BANH_RANG, NAM, doRong, bao } from "./ui.js";
-import { MOT, NHIEU, HE_PHAI, KENH_CHAT, TEN_NGAN, TEN_THAY } from "./lua_chon.js";
+import { el, chu, nho, the, nut, dong, gat, doan, o, nhap, loi, hetLoi, hinh, MUI_TEN, NAM, doRong, bao } from "./ui.js";
+import { LA_SO, MOT, NHIEU, HE_PHAI, KENH_CHAT, TEN_NGAN, TEN_THAY } from "./lua_chon.js";
 import { keoXep } from "./keo.js";
 import { moBanDo } from "./ban_do.js";
 /** San boss tach theo loai: ma hien, ten, cac loai boss (loai dau la noi doc gia tri), cac o bat / tat. */
@@ -11,6 +11,7 @@ const sach = (s) => (s ?? "").replaceAll('\\"', '"').trim(), gon = (s) => s.repl
 /** Phan khoa noi len kieu: b.., n.., sz.., tb.. */
 const loiKhoa = (k) => (k.endsWith("szKS_Mode") ? "szKS_Mode" : k.split("_").find((s) => /^(sz|tb|b|n)[A-Z]/.test(s)) ?? "");
 const phanTram = (lo) => lo.includes("Percent") || lo.startsWith("nKSBoss") || lo.startsWith("nHP"), mang = (v) => (Array.isArray(v) ? v : []), bang = (v) => (v && typeof v === "object" && !Array.isArray(v) ? structuredClone(v) : {}), co = (v, s) => mang(v).some((x) => String(x) === s);
+const soMax = (lo) => (lo === "nPlayerIdElfBuff" ? 2147483647 : 99999);
 export const hm = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
 export function giay(s) { const x = /^(\d{1,2})(?:[:h](\d{2})?)?$/.exec(s.trim()); if (!x) return -1; const g = +x[1], p = +(x[2] ?? 0); return p > 59 || g * 60 + p > 1440 ? -1 : (g * 60 + p) * 60; }
 /** "8:00-12:00, 22:00-3:00" -> [[tu, den]]; null = sai. */
@@ -26,7 +27,7 @@ export class Manual {
 
   // ---------- man chinh ----------
   ve(l) {
-    l.append(doan([["hd", "Hoạt động"], ["td", "Tổ đội"], ["ti", "Tiện ích"], ["vp", "Vật phẩm"]], this.phan, (v) => { this.phan = v; this.b.sang = ""; this.b.ve(); }));
+    l.append(doan([["hd", "Hoạt động"], ["td", "Tổ đội"], ["ti", "Tiện ích"], ["vp", "Vật phẩm"]], this.phan, (v) => { this.phan = v; this.b.sang = ""; this.b.ve(); }, "gach"));
     if (this.phan === "hd") this.hoatDong(l); else if (this.phan === "ti") this.tienIch(l); else if (this.phan === "vp") { const t = the(l, "Vật phẩm"); this.nhomVp().forEach((n, i) => this.dongNhom(t, n, "V" + i)); }
     else this.veMuc(the(l), [...this.gom(this.c.nhom("AutoPT")), ...this.gom(this.c.nhom("LenhDieuKhien"), "Lệnh điều khiển")]);
   }
@@ -39,10 +40,10 @@ export class Manual {
   /** [ma hien, ten] */
   dsHd() { return this.c.hd.filter(([k]) => k !== "AutoSuDungVatPham").flatMap(([k, t]) => (k === BO ? BOSS.map((b) => [b[0], b[1]]) : [[k, k === "AutoFireDragonBoss" ? "Rồng Lửa" : t]])); }
   hoatDong(l) {
-    if (!this.c.ov || !this.b.coBang) return l.append(nho("Đang chờ game trên máy tính gửi bảng hoạt động. Mở lại sau khi nhân vật vào game.")); // chua co bang ma sua thi se de bang mac dinh len may tinh
+    if (!this.c.ov || !this.b.coBang) return l.append(nho("Đang chờ nhân vật vào game.")); // chua co bang ma sua thi se de bang mac dinh len may tinh
     const thu = ([k]) => this.c.viTri(lop(k)) * 8 + Math.max(0, BOSS.findIndex((b) => b[0] === k)) - (luon(k) ? 10000 : 0), ds = this.dsHd().sort((x, y) => thu(x) - thu(y)), bat = ds.filter(([k]) => luon(k) || this.hdBat(k)), tat = ds.filter((x) => !bat.includes(x));
     const xep = [...new Set(bat.filter(([k]) => !luon(k)).map(([k]) => lop(k)))], t = the(l, "Đang bật"); // cac loai boss la mot muc cua tool, len xuong cung nhau
-    if (xep.length > 1) t.append(nho("Mục trên làm trước. Kéo nút chấm để đổi thứ tự.")); for (const x of bat) if (luon(x[0])) this.dongHd(t, x);
+    for (const x of bat) if (luon(x[0])) this.dongHd(t, x);
     const k = el("div", "xep"); for (const p of xep) { const m = el("div", "muc"); bat.filter((x) => lop(x[0]) === p).forEach((x, i) => this.dongHd(m, x, xep.length > 1 && i === 0)); k.append(m); } t.append(k);
     keoXep(k, this.b.cuon, (v) => this.b.keo(v), (tu, den) => { this.b.ghi(() => this.c.doiCho(xep[tu], xep[den], den > tu)); this.b.sang = xep[tu] === BO ? bat.find((x) => mBoss(x[0]))[0] : xep[tu]; this.b.ve(true); });
     if (tat.length) { const s = the(l, "Chưa bật"); for (const x of tat) this.dongHd(s, x); }
@@ -52,7 +53,7 @@ export class Manual {
     const d = dong(t, ten, null, n, gat(this.hdBat(k), ten, (v) => { this.b.ghi(() => this.hdDat(k, v)); this.b.sang = k; this.b.ve(true); })); if (k !== "AutoNhiemVuChinhTuyen") this.banhRang(d, ten, k, "ct:" + k); if (k === this.b.sang) d.classList.add("sang");
   }
   /** Ten + banh rang la mot nut mo man chi tiet. */
-  banhRang(d, ten, muc, con) { const t = d.querySelector(".ten"), n = el("button", "ten mo", ...t.childNodes, hinh(BANH_RANG)); n.type = "button"; n.setAttribute("aria-label", "Cài đặt " + ten); n.addEventListener("click", () => this.b.moCon(muc, con)); t.replaceWith(n); if (muc === this.b.sang) d.classList.add("sang"); }
+  banhRang(d, ten, muc, con) { const t = d.querySelector(".ten"), n = el("button", "ten mo", ...t.childNodes, hinh(MUI_TEN)); n.type = "button"; n.setAttribute("aria-label", "Cài đặt " + ten); n.addEventListener("click", () => this.b.moCon(muc, con)); t.replaceWith(n); if (muc === this.b.sang) d.classList.add("sang"); }
 
   // ---------- tien ich, vat pham ----------
   tienIch(l) {
@@ -72,7 +73,7 @@ export class Manual {
   /** May tinh khong gui danh sach ky nang da hoc, nen chi bat / tat va cho biet dang chon may chieu. */
   combo(t) {
     dong(t, "Bật combo kỹ năng", null, gat(this.c.bat(COMBO), "Bật combo kỹ năng", (v) => this.dat(+v, COMBO))); const k = "tbPKConfig|HvsAutoPK_ComboRules", r = this.c.ov[k] ?? this.c.lenh.ov[k], n = mang(k in this.c.lenh.ov ? this.c.lenh.ov[k] : r).length;
-    t.append(nho((n ? `Đang chọn ${n} chiêu trên máy tính.` : "Chưa chọn chiêu nào: tự dùng các chiêu tích điểm Liên Kích, chiêu mạnh ra trước.") + " Muốn chọn từng chiêu thì chọn trong game trên máy tính, vì máy tính chưa gửi danh sách kỹ năng sang điện thoại."));
+    t.append(nho(n ? `Đang chọn ${n} chiêu. Đổi chiêu trong game trên máy tính.` : "Tự chọn chiêu. Đổi chiêu trong game trên máy tính."));
   }
 
   // ---------- chi tiet hoat dong ----------
@@ -80,7 +81,7 @@ export class Manual {
     const x = this.dsHd().find((y) => y[0] === k); if (!x) return; const ten = x[1], m = mBoss(k); this.b.dauDe(ten); let d;
     if (m) { const la = (n) => (n.key ? n : la(n.items[0])); d = this.c.nhom(BO).flatMap((n) => (n.key ? this.gom([n]) : n.items.filter((g) => !g.key && la(g).settingPath.endsWith("/" + m[2][0])).flatMap((g) => this.gom(g.items)))); } else d = this.gom(this.c.nhom(k));
     if (this.c.chiGio.includes(k)) d.push(...this.gom([{ key: k + "_tbStartTime", settingPath: "tbActivityConfig", title: "Khung giờ" }]));
-    dong(the(l), "Bật " + ten, null, gat(this.hdBat(k), "Bật " + ten, (v) => this.b.ghi(() => this.hdDat(k, v)))); this.boCuc(the(l), k, m, d);
+    dong(the(l), "Bật", null, gat(this.hdBat(k), "Bật " + ten, (v) => this.b.ghi(() => this.hdDat(k, v)))); this.boCuc(the(l), k, m, d);
   }
   /** Cac loai boss cung mot muc hien (boss do, Sieu Viet): ghi du cac loai. */
   duong(m, bs) { const p = m.k.indexOf("|"), dau = m.k.slice(0, p); return bs && dau.endsWith("/" + bs[2][0]) ? bs[2].map((l) => dau.slice(0, dau.lastIndexOf("/") + 1) + l + m.k.slice(p)) : [m.k]; }
@@ -98,25 +99,25 @@ export class Manual {
     const con = d.filter((m) => !dung.has(m)).map((le) => ({ le })); // muc chua xep cho van hien, khong mat muc nao
     if (con.length) { if (!ds.length) ds.push({ ten: "", d: [], nc: [] }); let h = ds.at(-1); if (ds.length > 1 && h.d.length + con.length > 8) ds.push((h = { ten: "Khác", d: [], nc: [] })); h.d.push(...con); }
     if (this.ctK !== k) Object.assign(this, { ctK: k, ctThe: 0, ctNc: false }); if (this.ctThe >= ds.length) this.ctThe = 0; if (!ds.length) return t.append(nho("Mục này chỉ cần bật."));
-    if (ds.length > 1) { const cot = ds.length === 4 ? 2 : Math.min(ds.length, 3), g = el("div", "cac-the cot" + cot); ds.forEach((h, i) => { const b = nut(h.ten, "", () => { if (i !== this.ctThe) { this.ctThe = i; this.ctNc = false; this.b.ve(true); } }); b.setAttribute("aria-pressed", i === this.ctThe); g.append(b); }); t.append(g); }
+    if (ds.length > 1) { const g = el("div", "cac-the gach"); ds.forEach((h, i) => { const b = nut(h.ten, "", () => { if (i !== this.ctThe) { this.ctThe = i; this.ctNc = false; this.b.ve(true); } }); b.setAttribute("aria-pressed", i === this.ctThe); g.append(b); }); t.parentNode.before(g); }
     const h = ds[this.ctThe], v = el("div"); t.append(v); for (const r of h.d) this.veDong(v, r, bs);
     if (h.nc.length) { if (this.ctNc) for (const r of h.nc) this.veDong(v, r, bs); v.append(nut(this.ctNc ? "Ẩn bớt mục nâng cao" : `Nâng cao: ${h.nc.length} mục ›`, "tron", () => { this.ctNc = !this.ctNc; this.b.ve(true); })); }
   }
   veDong(t, r, bs) {
-    if (r.le) return this.veMuc(t, [r.le]); if (r.nut === "diem") return this.diemTrain(t); if (r.nut) return void t.append(nho("Vị trí xin buff phải ghi trong game trên máy tính, lúc nhân vật đứng đúng chỗ.")); if (r.gio) return this.gio(t, r.t, this.duong(r.gio, bs));
-    let so = null, cong = null, rong = 0; const nhan = (s) => { rong += doRong(s, 14) + 12; return el("span", "nhan", s); };
-    if (r.o.length) { so = el("div", "so"); r.o.forEach(([a, m, sau], i) => { const truoc = ((i ? "" : r.dau + " ") + a).trim(); if (truoc) so.append(nhan(truoc)); const e = this.oSo(m, `${r.t} ${truoc}`, this.duong(m, bs)); rong += e.classList.contains("dai") ? 176 : e.classList.contains("vua") ? 94 : 64; so.append(e); if (sau) so.append(nhan(sau)); }); }
+    if (r.le) return this.veMuc(t, [r.le]); if (r.nut === "diem") return this.diemTrain(t); if (r.nut) return void t.append(nho("Vị trí xin buff ghi trong game trên máy tính.")); if (r.gio) return this.gio(t, r.t, this.duong(r.gio, bs));
+    let so = null, cong = null, rong = 0; const nhan = (s) => { rong += doRong(s, 13) + 11; return el("span", "nhan", s); };
+    if (r.o.length) { so = el("div", "so"); r.o.forEach(([a, m, sau], i) => { const truoc = ((i ? "" : r.dau + " ") + a).trim(); if (truoc) so.append(nhan(truoc)); const e = this.oSo(m, `${r.t} ${truoc}`, this.duong(m, bs)); rong += e.classList.contains("dai") ? 156 : e.classList.contains("vua") ? 86 : 58; so.append(e); if (sau) so.append(nhan(sau)); }); }
     if (r.g) {
       const m = r.g, k = this.duong(m, bs), sz = m.khoa.startsWith("sz"), bat = r.ma != null ? co(this.c.gia(m.k), r.ma) : (sz ? this.c.gia(m.k) !== "OFF" : this.c.bat(m.k)) !== r.dao;
       cong = gat(bat, r.t, (v) => { this.dat(r.ma != null ? this.doiNhieu(m.k, r.ma, v) : sz ? (v ? "AUTO" : "OFF") : +(v !== r.dao), ...k); so?.classList.toggle("mo-nhat", !v); }); so?.classList.toggle("mo-nhat", !bat);
     }
-    const con = Math.min(innerWidth, 600) - 72 - doRong(r.t, 16) - (cong ? 60 : 0);
+    const con = Math.min(innerWidth, 600) - 58 - doRong(r.t, 14) - (cong ? 54 : 0);
     if (so && rong <= con) { dong(t, r.t, null, so, cong); so = null; } else if (!r.v.length || cong) dong(t, r.t, null, cong).classList.toggle("lien", !!so); // khong du cho thi so xuong dong duoi
     if (r.v.length) {
       const h = el("div", "vien"); let tong = 0;
       for (const [m, ma, ten, loai] of r.v) {
         const v = this.c.gia(m.k), chon = loai === 0 ? this.c.bat(m.k) : loai === 1 ? String(v) === ma : co(v, ma), b = nut(ten, "", () => { if (loai === 1 && chon) return; this.datVe(loai === 0 ? +!chon : loai === 1 ? ma : this.doiNhieu(m.k, ma, !chon), ...this.duong(m, bs)); });
-        b.setAttribute("aria-pressed", chon); b.setAttribute("aria-label", `${r.t}, ${ten}`); tong += doRong(ten, 14, true) + 34; h.append(b);
+        b.setAttribute("aria-pressed", chon); b.setAttribute("aria-label", `${r.t}, ${ten}`); tong += doRong(ten, 13, true) + 28; h.append(b);
       }
       if (!cong && tong <= con) dong(t, r.t, null, h); else { if (!cong) dong(t, r.t).classList.add("lien"); t.append(h); }
     }
@@ -128,11 +129,11 @@ export class Manual {
     if (/tbBossMapType_\d+_Line/.test(m.khoa)) { e = o(mang(v).length < 10 ? mang(v).join(",") : "", false, nhan, "vua"); e.placeholder = "Tất cả"; this.b.nghe(e, (x) => this.datKenhSan(e, x, k)); return e; }
     if (lo === "tbMemberList" || lo === "tbPlayerBlackList") { e = o(mang(v).join(", "), false, nhan, "dai"); this.b.nghe(e, (x) => this.dat(x.split(",").map((p) => p.trim()).filter(Boolean), ...k)); return e; }
     if (lo.startsWith("sz")) { e = o(v ?? "", false, nhan, "dai"); this.b.nghe(e, (s) => this.dat(s, ...k)); return e; }
-    const pt = phanTram(lo), max = pt ? 100 : 99999, g = typeof v === "number" ? Math.min(max, v * (pt && v <= 1 ? 100 : 1)) : 0; return this.oNguyen(Math.round(g), nhan, max, (n) => this.dat(pt ? n / 100 : n, ...k));
+    const pt = phanTram(lo), max = pt ? 100 : soMax(lo), g = typeof v === "number" ? Math.min(max, v * (pt && v <= 1 ? 100 : 1)) : 0; return this.oNguyen(Math.round(g), nhan, max, (n) => this.dat(pt ? n / 100 : n, ...k));
   }
-  oNguyen(gia, nhan, max, k, min = 0) { const e = o(gia, true, nhan, "ngan"); this.b.nghe(e, (s) => { if (!/^\d{1,9}$/.test(s) || +s < min || +s > max) return loi(e, `Từ ${min} đến ${max}`); k(+s); }); return e; }
+  oNguyen(gia, nhan, max, k, min = 0) { const e = o(gia, true, nhan, "ngan"); this.b.nghe(e, (s) => { if (!/^\d{1,10}$/.test(s) || +s < min || +s > max) return loi(e, `Từ ${min} đến ${max}`); k(+s); }); return e; }
   datKenhSan(e, x, k) { const r = x.split(",").map((p) => p.trim()).filter(Boolean); if (r.some((p) => !/^\d{1,2}$/.test(p))) return loi(e, "Ví dụ 1, 2, 5"); this.dat(r.length ? r.map(Number) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ...k); }
-  doiNhieu(k, ma, bat) { const r = mang(this.c.gia(k)).filter((x) => String(x) !== ma); if (bat) r.push(ma); return r; }
+  doiNhieu(k, ma, bat) { const r = mang(this.c.gia(k)).filter((x) => String(x) !== ma); if (bat) r.push(LA_SO.has(loiKhoa(k.slice(k.lastIndexOf("|") + 1))) ? +ma : ma); return r; }
   diemTrain(t) {
     const k = HD + "AutoTrain_TrainPosData", v = this.c.gia(k), n = mang(v).reduce((a, x) => a + (x?.trainPos?.length ?? 0), 0); dong(t, "Điểm luyện công", n ? `Đã ghi ${n} điểm` : "Chưa ghi, tự tìm bãi hợp cấp", n ? nut("Xóa", "tron do", () => this.datVe([], k)) : null);
     t.append(nut("Chọn trên bản đồ", "phu het", () => { this.b.xa(); moBanDo(this.c.gia(k), this.b.lv, (r) => this.datVe(r, k)).catch(() => bao("Không mở được bản đồ, hãy kiểm tra mạng.")); }));
@@ -163,7 +164,7 @@ export class Manual {
     else if (/_(tbItems|tbItemList|tbAutoShopItems|tbUseItem)$/.test(k)) this.danhSach(t, m.k);
     else if (lo.startsWith("n")) this.dongSo(t, ten, m); else if (lo.startsWith("sz")) this.b.nghe(nhap(t, ten, v ?? ""), (s) => this.dat(s, m.k));
   }
-  dongSo(t, ten, m) { const pt = phanTram(m.lo), max = pt ? 100 : 99999, v = this.c.gia(m.k); dong(t, ten + (pt && !ten.includes("%") ? " (%)" : ""), null, this.oNguyen(typeof v === "number" ? Math.round(Math.min(max, v * (pt ? 100 : 1))) : 0, ten, max, (n) => this.dat(pt ? n / 100 : n, m.k))); }
+  dongSo(t, ten, m) { const pt = phanTram(m.lo), max = pt ? 100 : soMax(m.lo), v = this.c.gia(m.k); dong(t, ten + (pt && !ten.includes("%") ? " (%)" : ""), null, this.oNguyen(typeof v === "number" ? Math.round(Math.min(max, v * (pt ? 100 : 1))) : 0, ten, max, (n) => this.dat(pt ? n / 100 : n, m.k))); }
   hePhai(t, ten, k) { t.append(el("p", "nhom", ten)); const v = bang(this.c.gia(k)); for (const [ma, x] of HE_PHAI) dong(t, x, null, gat(v[ma] === true || v[ma] === 1, `${ten}, ${x}`, (b) => this.dat({ ...bang(this.c.gia(k)), [ma]: b }, k))).classList.add("thut"); }
   /** Cap can dat toi cho tung vi tri; 0 = khong gioi han. */
   mucTieu(t, ten, k) { t.append(el("p", "nhom", ten), nho("Để 0 là không giới hạn")); const v = bang(this.c.gia(k)); for (const [ma, x] of NHIEU.tbSlots) dong(t, x, null, this.oNguyen(v[ma] ?? 0, `${ten}, ${x}`, 999, (n) => { const r = bang(this.c.gia(k)); if (n) r[ma] = n; else delete r[ma]; this.dat(r, k); })).classList.add("thut"); }

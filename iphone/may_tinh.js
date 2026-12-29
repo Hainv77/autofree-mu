@@ -6,8 +6,8 @@ class Loi extends Error {}
 
 export class MayTinh {
   /** ve: ve lai man hinh; doiViec: chi doi dong "dang lam gi". */
-  constructor({ kho, tram, ve, doiViec = () => {}, tai = (u, o) => fetch(u, o) }) {
-    Object.assign(this, { kho, tram, ve, doiViec, tai, phong: new Map(), ds: [], pc: false, daNoi: false, loi: "", dot: null, bay: new WeakSet(), goiDay: null });
+  constructor({ kho, tram, ve, doiViec = () => {}, doiAnh = () => {}, tai = (u, o) => fetch(u, o) }) {
+    Object.assign(this, { kho, tram, ve, doiViec, doiAnh, tai, phong: new Map(), ds: [], pc: false, daNoi: false, loi: "", dot: null, bay: new WeakSet(), goiDay: null, ngoai: [], anh: new Map(), xemAnh: false, cdCho: {} });
     this.o = { may: "", mas: [], moi: {}, cua: {}, chon: [], ...kho.doc("o", {}) }; this.hang = { t: 0, q: [], g: {}, ...kho.doc("hang", {}) };
   }
   luu() { this.kho.ghi("o", this.o); }
@@ -28,7 +28,7 @@ export class MayTinh {
   coMa() {
     if (!this.o.may) this.o.may = hex(ngau(8));
     const can = this.o.mas; for (const k of [...this.phong.keys()]) if (!can.includes(k)) this.phong.delete(k);
-    for (const ma of can) if (!this.phong.has(ma)) this.phong.set(ma, { ma, ds: [], pc: false, noi: false, daChon: false, loi: "", vDs: 0, hoi: 0, luc: 0, hong: 0, khac: false });
+    for (const ma of can) if (!this.phong.has(ma)) this.phong.set(ma, { ma, ds: [], pc: false, noi: false, daChon: false, loi: "", vDs: 0, hoi: 0, luc: 0, hong: 0, khac: false, ngoai: [], may: [], soAnh: 0, vAnh: [], xinAnh: 0 });
     for (const nv of new Set([...this.o.chon, ...Object.keys(this.o.cua)])) if (!can.includes(this.o.cua[nv])) this.boNv(nv);
     this.luu(); this.tong(); return can.length > 0;
   }
@@ -40,7 +40,7 @@ export class MayTinh {
   tong() {
     const r = new Map(); let doi = false;
     for (const p of this.phong.values()) for (const x of p.ds) { const cu = r.get(x.nv); if (cu && (!cu.vang || x.vang)) continue; r.set(x.nv, x); if (this.o.cua[x.nv] !== p.ma) { this.o.cua[x.nv] = p.ma; doi = true; } }
-    this.ds = [...r.values()]; if (doi) this.luu();
+    this.ds = [...r.values()]; if (doi) this.luu(); this.ngoai = [...this.phong.values()].filter((p) => p.pc).flatMap((p) => p.ngoai);
     const p = this.phong.get(this.o.cua[this.o.chon[0]]);
     if (p) { this.pc = p.pc; this.daNoi = p.noi; this.loi = p.loi; return; }
     const a = [...this.phong.values()]; this.pc = a.some((x) => x.pc); this.daNoi = a.some((x) => x.noi); this.loi = this.daNoi && a.length > 1 ? "" : a.find((x) => x.loi)?.loi ?? "";
@@ -49,6 +49,7 @@ export class MayTinh {
   // ---------- nhan vat dang chon: cai dau la cai dang xem ----------
   chon() { return [...this.o.chon]; }
   doiChon(nv) { this.o.chon = this.o.chon.includes(nv) ? this.o.chon.filter((x) => x !== nv) : [...this.o.chon, nv]; this.luu(); this.tong(); this.danhThuc(); }
+  chonMot(nv) { this.o.chon = [nv]; this.luu(); this.tong(); this.danhThuc(); }
   ld(nv) { return this.ds.find((x) => x.nv === nv) ?? null; }
   coCaiDat(nv) { return this.kho.doc("nv." + nv) !== null; }
   choGui() { return this.hang.q.length; }
@@ -58,10 +59,42 @@ export class MayTinh {
   /** Nguoi dung vua sua: xep hang gui toi moi nhan vat dang chon. doi = muc vua doi, "*" = thu tu. */
   them(ov, tt, doi) {
     const nv = this.chon(); if (!nv.length) return; let x = this.hang.q.at(-1);
-    if (!x || this.bay.has(x) || x.dau !== nv[0] || x.nv.join() !== nv.join()) { x = { nv, dau: nv[0], ov: {} }; this.hang.q.push(x); }
+    if (!x || x.cd || this.bay.has(x) || x.dau !== nv[0] || x.nv.join() !== nv.join()) { x = { nv, dau: nv[0], ov: {} }; this.hang.q.push(x); }
     Object.assign(x.ov, ov);
     if (tt) { if (doi == null || (x.tt && !x.dh)) delete x.dh; else { x.dh ??= []; if (!x.dh.includes(doi)) x.dh.push(doi); } x.tt = structuredClone(tt); }
     this.luuHang(); this.danhThuc();
+  }
+
+  // ---------- gia lap: che do, viec, anh nho ----------
+  /** Che do dang hien: lenh vua gui duoc hien ngay, toi khi may tinh bao lai hoac qua 40 giay. */
+  cheDo(nv) { const c = this.cdCho[nv], x = this.ld(nv); if (c && x?.cd !== c.cd && Date.now() - c.t < 40000) return c.cd; delete this.cdCho[nv]; return x?.cd ?? ""; }
+  datCheDo(cd) {
+    const nv = this.chon(); if (!nv.length) return; for (const n of nv) this.cdCho[n] = { cd, t: Date.now() };
+    this.hang.q.push({ nv, dau: nv[0], ov: {}, cd }); this.luuHang(); this.danhThuc();
+  }
+  /** Moi gia lap mot dong {ld, nv, ten, chu, loai: 0 dang choi | 1 co su co | 2 tat hoac chua vao, tat, cu, sc}. */
+  dsMay() {
+    const r = new Map(), ng = new Map(this.ngoai.map((x) => [x.ld, x])), them = (g, x = {}) => r.set(g.ld, { ld: g.ld, nv: x.nv ?? g.nv ?? "", ten: x.ten ?? g.ten ?? "", chu: g.tt ?? "", loai: g.xau === 1 ? 1 : 2, tat: g.tat === 1, sc: g.sc ?? [] });
+    for (const x of this.ds) {
+      if (r.has(x.ld)) continue; const g = ng.get(x.ld), cd = this.cheDo(x.nv);
+      if (this.pc && x.vang && g) them(g, x); else r.set(x.ld, { ld: x.ld, nv: x.nv, ten: x.ten, sc: x.sc ?? [], tat: false, cu: !("spk" in x), loai: !this.pc ? 2 : x.vang ? 1 : 0, chu: !this.pc ? "Máy tính tắt" : x.vang ? "Ngoài game" : cd === "tat" ? "Đã tắt auto" : x.viec || (cd === "smartpk" ? "SmartPK" : "Trong game") });
+    }
+    for (const g of ng.values()) if (!r.has(g.ld)) them(g);
+    for (const p of this.phong.values()) if (p.pc) for (const ld of p.may) if (!r.has(ld)) r.set(ld, { ld, nv: "", ten: "", chu: "Chưa vào game", loai: 2, tat: false, cu: true, sc: [] });
+    const h = (x) => [1, 0, 2][x.loai]; return [...r.values()].sort((a, b) => h(a) - h(b) || a.ld - b.ld);
+  }
+  /** v = game (mo lai game) | ld (khoi dong lai, hoac bat gia lap dang tat). Tra loi, "" = da gui. */
+  async viecLd(x, v) {
+    const p = this.phong.get(this.o.cua[x.nv]) ?? [...this.phong.values()].find((q) => q.pc && [...q.ds, ...q.ngoai].some((y) => y.ld === x.ld)); if (!p?.pc) return "Chưa thấy máy tính.";
+    try { await this.lenh(p.ma, { l: "viec", v, ...(x.nv ? { nv: x.nv } : { ld: x.ld }) }); return ""; } catch (e) { return e instanceof Loi ? e.message : "Không có mạng, hãy thử lại."; }
+  }
+  /** Xin anh 40 giay mot lan, chi khi dang xem danh sach gia lap. */
+  async layAnh(p, con) {
+    const gio = Date.now(); if (gio - p.xinAnh > 40000) { p.xinAnh = gio; await this.lenh(p.ma, { l: "anh" }); } if (gio - p.xinAnh > 25000) return;
+    for (let i = 0; i < Math.min(10, p.soAnh) && con(); i++) {
+      const r = await this.lay(p.ma, "c" + (90 + i), p.vAnh[i] ?? 0); if (!r.d) continue; const d = JSON.parse(await mo(p.ma, "o:c" + (90 + i), r.d)); p.vAnh[i] = r.v;
+      for (const [ld, a] of Object.entries(d.a ?? {})) if (/^\d+$/.test(ld) && typeof a === "string" && /^[A-Za-z0-9+/=\s]+$/.test(a)) this.anh.set(+ld, "data:image/jpeg;base64," + a); this.doiAnh();
+    }
   }
 
   // ---------- vong noi ----------
@@ -69,7 +102,7 @@ export class MayTinh {
   dung() { const d = this.dot; this.dot = null; d?.abort(); this.danhThuc(); }
   danhThuc() { const f = this.goiDay; this.goiDay = null; f?.(); }
   cho(ms) { return new Promise((r) => { const t = setTimeout(r, ms); this.goiDay = () => { clearTimeout(t); r(); }; }); }
-  khung() { return JSON.stringify([this.ds.map((x) => ({ ...x, viec: 0, noi: 0 })), this.pc, this.daNoi, this.loi, this.hang.q.length]); }
+  khung() { return JSON.stringify([this.ds.map((x) => ({ ...x, viec: 0, noi: 0 })), this.pc, this.daNoi, this.loi, this.hang.q.length, this.ngoai, [...this.phong.values()].map((p) => p.may)]); }
   bao(viec) { const cu = this.khungCu ?? this.khung(); viec(); this.tong(); this.khungCu = this.khung(); if (cu !== this.khungCu) this.ve(); else this.doiViec(); }
   static giuCho(cu, moi) {
     const r = [], co = new Set(); for (const x of cu) if (!co.has(x.ld)) { co.add(x.ld); r.push(moi.find((y) => y.ld === x.ld) ?? { ...x, vang: true }); }
@@ -78,7 +111,7 @@ export class MayTinh {
   hong(p, e) { p.hong = Math.min(p.hong + 1, 4); this.bao(() => { p.loi = e instanceof Loi ? e.message : e?.name === "OperationError" ? "Mã không khớp với máy tính, hãy copy lại." : "Không có mạng hoặc trạm không trả lời."; }); }
   async chay(dot) {
     const ph = [...this.phong.values()], con = () => this.dot === dot; let vC = 0, xemCu = "";
-    for (const p of ph) p.luc = p.hoi = p.vDs = p.hong = 0;
+    for (const p of ph) p.luc = p.hoi = p.vDs = p.hong = p.xinAnh = 0;
     while (con()) {
       await this.gui(con); if (!con()) return;
       for (const p of ph) {
@@ -88,7 +121,7 @@ export class MayTinh {
           let r = await this.lay(p.ma, "ds", p.vDs), d = r.d ? JSON.parse(await mo(p.ma, "o:ds", r.d)) : null; if (!con()) return;
           if (d) p.vDs = r.v; p.hong = 0; const pc = !!r.pc;
           this.bao(() => {
-            p.noi = true; p.pc = pc; if (d) p.khac = Object.keys(d.x ?? {}).length > 0 && !(this.o.may in d.x); // moi ma chi cho mot dien thoai
+            p.noi = true; p.pc = pc; if (d) { p.ngoai = Array.isArray(d.ngoai) ? d.ngoai.filter((x) => Number.isInteger(x?.ld)) : []; p.may = Array.isArray(d.may) ? d.may.filter(Number.isInteger) : []; p.soAnh = d.anh | 0; } if (d) p.khac = Object.keys(d.x ?? {}).length > 0 && !(this.o.may in d.x); // moi ma chi cho mot dien thoai
             if (d && Array.isArray(d.ds) && !p.khac) { p.ds = MayTinh.giuCho(p.ds, d.ds); this.tuChon(p); if (this.o.moi[p.ma]) { delete this.o.moi[p.ma]; this.luu(); } }
             p.loi = p.khac ? "Mã này đã dùng cho điện thoại khác, hãy lấy mã mới." : !pc && this.o.moi[p.ma] ? "Mã đã hết hạn hoặc app máy tính đang tắt. Mã chỉ dùng được trong 5 phút, hãy lấy mã mới." : "";
           });
@@ -97,6 +130,7 @@ export class MayTinh {
             await this.lenh(p.ma, { l: "hoi" }); if (ld) { await this.lenh(p.ma, { l: "xem", ld: [ld] }); if (doi) vC = 0; xemCu = khoa; } if (!con()) return; p.hoi = gio;
           }
           if (ld) { r = await this.lay(p.ma, "c" + ld, vC); if (r.d) { d = JSON.parse(await mo(p.ma, "o:c" + ld, r.d)); if (!con()) return; vC = r.v; this.nhan(d); } }
+          if (this.xemAnh && pc && !p.khac) await this.layAnh(p, con);
         } catch (e) { if (!con()) return; this.hong(p, e); }
         if (!con()) return;
       }
