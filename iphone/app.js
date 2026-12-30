@@ -80,7 +80,7 @@ function oMa(l, ten) {
   const t = the(l, ten), e = nhap(t, "Mã 20 chữ và số", maDo); e.autocapitalize = "characters"; e.placeholder = "XXXX-XXXX-XXXX-XXXX-XXXX"; e.addEventListener("input", () => { maDo = e.value; hetLoi(e); });
   const noi = () => { const r = mt.ghep(e.value); if (r) return loi(e, r); nhapMa = false; maDo = ""; document.activeElement?.blur(); moTab("cd"); mt.batDau(); };
   if (navigator.clipboard?.readText) t.append(el("div", "hang", nut("Dán mã", "phu", async () => { try { e.value = (await navigator.clipboard.readText()).trim().slice(0, 60); maDo = e.value; hetLoi(e); } catch { bao("Hãy giữ vào ô rồi chọn Dán."); } }), nut("Nối", "chinh", noi))); else t.append(nut("Nối", "chinh het", noi));
-  t.append(nho("Lấy mã: trên máy tính vào Cài Auto, bấm Nối điện thoại. Mã dùng trong 5 phút."));
+  t.append(nho("Lấy mã: trên máy tính, mở app và bấm Nối điện thoại. Mã dùng trong 5 phút."));
 }
 function chuaNoi(l) { if (!tuBieuTuong && !boQuaCai) { themManHinh(l); l.append(nut("Dùng trong trình duyệt", "tron het", () => { boQuaCai = true; ve(); })); } else oMa(l, "Nối máy tính"); }
 
