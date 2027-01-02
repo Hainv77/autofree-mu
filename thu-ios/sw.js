@@ -1,5 +1,5 @@
 // Giu san giao dien tren may: mo la hien ngay, ca khi mang cham hay mat mang. Ban moi tai ngam, lan mo sau dung.
-const KHO = "af-bieu-tuong-edd6b582a975", TEP = ["./", "icon-180.png"];
+const KHO = "af-bieu-tuong-1a0ad8b46c3f", TEP = ["./", "icon-180.png"];
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(KHO).then((c) => Promise.all(TEP.map(async (t) => { const r = await fetch(t, { cache: "reload" }); if (!r.ok) throw new Error(t + " " + r.status); await c.put(new URL(t, registration.scope), r); })))); });
 self.addEventListener("activate", (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith("af-bieu-tuong-") && k !== KHO) await caches.delete(k); await self.clients.claim(); })()));
 self.addEventListener("fetch", (e) => {
