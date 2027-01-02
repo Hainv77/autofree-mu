@@ -5,12 +5,15 @@ import { LA_SO, MOT, NHIEU, HE_PHAI, KENH_CHAT, TEN_NGAN, TEN_THAY } from "./lua
 import { keoXep } from "./keo.js";
 import { moBanDo } from "./ban_do.js";
 /** San boss tach theo loai: ma hien, ten, cac loai boss (loai dau la noi doc gia tri), cac o bat / tat. */
-const BOSS = [["boss1", "Săn boss đỏ", [1, 6], [1, 6, 7]], ["boss4", "Săn Hoàng Kim", [4], [4]], ["boss8", "Săn boss Liên Server", [8], [8]], ["boss10", "Săn boss Kali Ma", [10], [10]], ["boss11", "Săn boss Abyss Plains", [11], [11]]], COMBO = "tbPKConfig|HvsAutoPK_bDungCombo";
+const BOSS = [["boss1", "Săn boss đỏ", [1], [1]], ["boss6", "Săn boss Siêu Việt", [6], [6]], ["boss4", "Săn Hoàng Kim", [4], [4]], ["boss8", "Săn boss Liên Server", [8], [8]], ["boss10", "Săn boss Kali Ma", [10], [10]], ["boss11", "Săn boss Abyss Plains", [11], [11]]], COMBO = "tbPKConfig|HvsAutoPK_bDungCombo";
 const mBoss = (k) => BOSS.find((b) => b[0] === k), lop = (k) => (mBoss(k) ? BO : k), san = (l) => `${HD}${BO}_bSan_${l}`;
 const sach = (s) => (s ?? "").replaceAll('\\"', '"').trim(), gon = (s) => s.replaceAll("Tự động ", "Tự "), batTat = (t) => t === "Bật/Tắt" || t === "Bât/Tắt", ngan = (t) => TEN_NGAN.find((x) => t.startsWith(x[0]))?.[1] ?? gon(t);
 /** Phan khoa noi len kieu: b.., n.., sz.., tb.. */
 const loiKhoa = (k) => (k.endsWith("szKS_Mode") ? "szKS_Mode" : k.split("_").find((s) => /^(sz|tb|b|n)[A-Z]/.test(s)) ?? "");
 const phanTram = (lo) => lo.includes("Percent") || lo.startsWith("nKSBoss") || lo.startsWith("nHP"), mang = (v) => (Array.isArray(v) ? v : []), bang = (v) => (v && typeof v === "object" && !Array.isArray(v) ? structuredClone(v) : {}), co = (v, s) => mang(v).some((x) => String(x) === s);
+const PET = [["OFF", "Tắt"], ["AC_QUY", "Ác Quỷ"], ["AC_QUY_VA_TU_MUA", "Ác Quỷ, tự mua"]], motCua = (m) => (m.khoa.endsWith("_szAutoUsePet") ? PET : MOT[m.lo]);
+/** Gia tri de so voi ma lua chon: LEADER (ban cu) cung la di theo, pet AUTO = Ac Quy. */
+const giaChon = (m, v) => (v === "LEADER" && m.khoa.endsWith("szModeKeoXe") ? "FOLLOW" : v === "AUTO" && m.khoa.endsWith("_szAutoUsePet") ? "AC_QUY" : String(v));
 const soMax = (lo) => (lo === "nPlayerIdElfBuff" ? 2147483647 : 99999);
 export const hm = (s) => `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}`;
 export function giay(s) { const x = /^(\d{1,2})(?:[:h](\d{2})?)?$/.exec(s.trim()); if (!x) return -1; const g = +x[1], p = +(x[2] ?? 0); return p > 59 || g * 60 + p > 1440 ? -1 : (g * 60 + p) * 60; }
@@ -89,7 +92,7 @@ export class Manual {
     const r = { t: q.t ?? "", dau: q.dau ?? "", nut: q.nut, o: [], v: [], dao: "dao" in q, ma: q.ma }; if (r.nut) return r; let c = false; const lay = (n) => { const m = M.get(tien + n); if (!m || dung.has(m)) return null; dung.add(m); c = true; return m; };
     if (q.g) { const m = M.get(tien + q.g); if (m && (r.ma != null || !dung.has(m))) { r.g = m; dung.add(m); c = true; } }
     for (const x of q.o ?? []) { const m = lay(x[1]); if (m) r.o.push([x[0], m, x.length > 2 ? x[2] : phanTram(m.lo) ? "%" : ""]); }
-    if (typeof q.v === "string") { const m = lay(q.v); if (m) for (const [ma, ten] of MOT[m.lo] ?? NHIEU[m.lo]) r.v.push([m, ma, this.bc.vien2[m.lo]?.[ma] ?? this.bc.vien[ma] ?? ten, MOT[m.lo] ? 1 : 2]); }
+    if (typeof q.v === "string") { const m = lay(q.v); if (m) for (const [ma, ten] of motCua(m) ?? NHIEU[m.lo] ?? [[String(this.c.gia(m.k)), String(this.c.gia(m.k))]]) r.v.push([m, ma, this.bc.vien2[m.lo]?.[ma] ?? this.bc.vien[ma] ?? ten, NHIEU[m.lo] ? 2 : 1]); }
     else for (const x of q.v ?? []) { const m = lay(x[0]); if (m) r.v.push([m, null, x[1], 0]); }
     if (q.gio) { const m = lay(q.gio); if (m) r.gio = m; } return c ? r : null;
   }
@@ -116,7 +119,7 @@ export class Manual {
     if (r.v.length) {
       const h = el("div", "vien"); let tong = 0;
       for (const [m, ma, ten, loai] of r.v) {
-        const v = this.c.gia(m.k), chon = loai === 0 ? this.c.bat(m.k) : loai === 1 ? String(v) === ma : co(v, ma), b = nut(ten, "", () => { if (loai === 1 && chon) return; this.datVe(loai === 0 ? +!chon : loai === 1 ? ma : this.doiNhieu(m.k, ma, !chon), ...this.duong(m, bs)); });
+        const v = this.c.gia(m.k), chon = loai === 0 ? this.c.bat(m.k) : loai === 1 ? giaChon(m, v) === ma : co(v, ma), b = nut(ten, "", () => { if (loai === 1 && chon) return; this.datVe(loai === 0 ? +!chon : loai === 1 ? ma : this.doiNhieu(m.k, ma, !chon), ...this.duong(m, bs)); });
         b.setAttribute("aria-pressed", chon); b.setAttribute("aria-label", `${r.t}, ${ten}`); tong += doRong(ten, 13, true) + 28; h.append(b);
       }
       if (!cong && tong <= con) dong(t, r.t, null, h); else { if (!cong) dong(t, r.t).classList.add("lien"); t.append(h); }
@@ -150,12 +153,12 @@ export class Manual {
   veMuc(t, ds) { for (const m of ds) this.veMot(t, m, batTat(m.ten) ? (m.nhom ? m.nhom.split(", ").at(-1) : "Bật") : gon(m.ten)); }
   gatMuc(m, ten) { if (m.khoa.startsWith("sz")) return gat(this.c.gia(m.k) !== "OFF", ten, (v) => this.dat(v ? (m.khoa === "szDungNuocExp" ? "TU_DONG" : "AUTO") : "OFF", m.k)); return gat(this.c.bat(m.k), ten, (v) => this.dat(+v, m.k)); }
   veMot(t, m, ten) {
-    const { khoa: k, lo } = m, v = this.c.gia(m.k), mot = MOT[lo], nhieu = NHIEU[lo];
+    const { khoa: k, lo } = m, v = this.c.gia(m.k), mot = motCua(m), nhieu = NHIEU[lo];
     if (/tbBossMapType_\d+_Line/.test(k)) { const e = nhap(t, ten + ", cách nhau dấu phẩy, để trống là mọi kênh", mang(v).length < 10 ? mang(v).join(", ") : ""); this.b.nghe(e, (x) => this.datKenhSan(e, x, [m.k])); }
     else if (lo === "nMode" && !k.includes("AutoSavePowerBattery")) this.dongSo(t, ten, m);
     else if (lo === "tbMucTieu") this.mucTieu(t, ten, m.k); else if (lo === "tbIgnoreActivity") this.boQua(t, ten, m.k); else if (lo === "tbHePhai") this.hePhai(t, ten, m.k); else if (lo === "tbChannel") this.kenhChat(t, m.k);
     else if (lo === "tbContent") this.dongChu(t, "Mỗi dòng một tin nhắn", m.k, false); else if (lo === "tbMocGioThuHoi") this.dongChu(t, "Giờ thu hồi rồi bày lại, mỗi dòng một mốc, ví dụ 12:00", m.k, true);
-    else if (mot) { if (mot.length <= 3) t.append(el("div", "khoi", el("span", "", ten), doan(mot, String(v), (x) => this.datVe(x, m.k)))); else { const s = el("select", "o"); s.setAttribute("aria-label", ten); s.append(...mot.map(([a, b]) => new Option(b, a))); s.value = String(v ?? ""); s.addEventListener("change", () => this.dat(s.value, m.k)); dong(t, ten, null, s); } }
+    else if (mot) { if (mot.length <= 3) t.append(el("div", "khoi", el("span", "", ten), doan(mot, giaChon(m, v), (x) => this.datVe(x, m.k)))); else { const s = el("select", "o"); s.setAttribute("aria-label", ten); s.append(...mot.map(([a, b]) => new Option(b, a))); s.value = String(v ?? ""); s.addEventListener("change", () => this.dat(s.value, m.k)); dong(t, ten, null, s); } }
     else if (nhieu) { t.append(el("p", "nhom", ten)); for (const [ma, x] of nhieu) dong(t, x, null, gat(co(v, ma), `${ten}, ${x}`, (b) => this.dat(this.doiNhieu(m.k, ma, b), m.k))).classList.add("thut"); }
     else if (k === "szAutoUsePet" || k === "szDungNuocExp" || lo.startsWith("b")) dong(t, ten, null, this.gatMuc(m, ten));
     else if (lo === "tbTeamMember" || lo === "tbMemberList" || lo === "tbPlayerBlackList") this.b.nghe(nhap(t, ten + ", cách nhau dấu phẩy", mang(v).join(", ")), (x) => this.dat(x.split(",").map((p) => p.trim()).filter(Boolean), m.k));

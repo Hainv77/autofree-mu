@@ -8,7 +8,7 @@ const MAC_DINH = ["AutoNhiemVuChinhTuyen", "AutoTrain", "AutoFireDragonBoss", "A
 export function lamMau(x) {
   const m = new Map(), cay = (n) => { if (n.key && n.value != null) m.set(n.settingPath + "|" + n.key, n.value); (n.items ?? []).forEach(cay); }; x.cay.forEach(cay);
   for (const [k, v] of Object.entries(x.md)) m.set(k, v); for (const g of x.gio) m.set(HD + g + "_tbStartTime", CA);
-  m.set(TI + "bNhatDoNhanh", 1); m.set(VP + "AutoMarketTrading_bAutoMarketTrading", 0); m.set(VP + "AutoGuiVatPhamVaoKho_tbItems", []); for (const b of [1, 4, 6, 7]) m.set(`${HD}${BO}_bSan_${b}`, 1); m.set(TI + "bAutoThuHoiKhiNhat", 1);
+  m.set(TI + "bNhatDoNhanh", 1); m.set(VP + "AutoMarketTrading_bAutoMarketTrading", 0); m.set(VP + "AutoGuiVatPhamVaoKho_tbItems", []); for (const b of [1, 4, 6]) m.set(`${HD}${BO}_bSan_${b}`, 1); m.set(TI + "bAutoThuHoiKhiNhat", 1);
   return m;
 }
 
@@ -21,7 +21,7 @@ export class CaiDat {
   gia(k) { return k in this.lenh.ov ? this.lenh.ov[k] : k in this.ov ? this.ov[k] : this.giaMau.get(k); }
   bat(k) { const v = this.gia(k); return v === true || (typeof v === "number" && Math.trunc(v) === 1); }
   ghi(ov, tt, doi) { if (ov) Object.assign(this.lenh.ov, ov); if (tt) this.lenh.tt = tt; this.kho.ghi("lenh." + this.nv, this.lenh); this.guiDi(ov, tt, doi); }
-  dat(v, ...k) { const o = {}, b1 = boss(1, ""), b6 = boss(6, ""); for (const x of k) { o[x] = v; if (x.startsWith(b1)) o[b6 + x.slice(b1.length)] = v; } this.ghi(o); } // boss do: loai 1 va 6 chung mot bo
+  dat(v, ...k) { const o = {}; for (const x of k) o[x] = v; this.ghi(o); }
   nhom(lop) { return this.mau.cay.find((x) => x.szClass === lop)?.items ?? []; }
   viTri(c) { return this.thuTu.findIndex((x) => x.c === c); }
   hdBat(c) { return !!this.thuTu[this.viTri(c)]?.e; }

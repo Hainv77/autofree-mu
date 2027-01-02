@@ -122,3 +122,5 @@ section>h2{font-size:12px;font-weight:700;color:var(--mo);padding:4px 4px 6px}h2
 .ten1{font-size:13px;font-weight:600;white-space:pre;overflow:hidden;text-overflow:ellipsis}.may .viec{color:var(--mo);height:32px;line-height:16px;overflow:hidden;white-space:pre-line}.loai1 .viec{color:var(--cam)}.loai2 .khung{opacity:.55}
 #bao{font-size:13px}
 .the{display:flow-root}.hop:focus{outline:0}
+.o-may{position:relative}.o-may .may{width:100%}.nut.them{position:absolute;right:4px;top:4px;min-height:34px;min-width:40px;padding:0 8px;background:#15191dB3;color:#fff;border-radius:9px;font-size:16px}
+#bao{z-index:40}nav button{padding:0 1px}.cot-chon{max-height:38dvh;overflow:auto}.ten[role=button]{cursor:pointer}
