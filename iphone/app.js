@@ -137,12 +137,12 @@ function chuaNoi(l) { if (!tuBieuTuong && !boQuaCai) { themManHinh(l); l.append(
 
 // ---------- Them ----------
 function buoc(t, ...ds) { const o = el("ol"); for (const x of ds) o.append(el("li", "", el("b", "", x))); t.append(o); }
-function themManHinh(l) { buoc(the(l, "Thêm vào màn hình chính"), "Mở trang này bằng Safari", "Bấm Chia sẻ", "Chọn Thêm vào MH chính", "Mở AutoFree từ biểu tượng"); }
+function themManHinh(l) { buoc(the(l, "Thêm vào màn hình chính"), "Mở trang này bằng Safari", "Bấm Chia sẻ", "Chọn Thêm vào MH chính", "Mở TreoPro từ biểu tượng"); }
 function themTab(l) {
   const mas = mt.dsMa(); if (nhapMa || !mas.length) oMa(l, "Nối máy tính");
   if (mas.length) { const a = the(l, "Mã đã nối"); for (const ma of mas) { const ten = mt.tenMa(ma); dong(a, ten, null, nut("Xóa", "tron do", async () => { if (await hoi("Xóa mã này?", ten, "Xóa")) { mt.xoaMa(ma); ve(); } })); } if (!nhapMa) a.append(nut("Thêm mã", "phu het", () => { nhapMa = true; ve(); })); }
   if (!tuBieuTuong) themManHinh(l);
-  const g = the(l), a = el("a", "nut phu het", "Nhập gifcode"); a.href = "https://giftcode.vnggames.com/"; a.target = "_blank"; a.rel = "noopener noreferrer"; g.append(a); l.append(nho("AutoFree " + BAN));
+  const g = the(l), a = el("a", "nut phu het", "Nhập gifcode"); a.href = "https://giftcode.vnggames.com/"; a.target = "_blank"; a.rel = "noopener noreferrer"; g.append(a); l.append(nho("TreoPro " + BAN));
 }
 
 $("de").addEventListener("click", chonMay);

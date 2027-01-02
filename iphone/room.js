@@ -2,7 +2,7 @@
 import { el, chu, nho, the, nut, dong, nhap, hoi, bao } from "./ui.js";
 const NGAY = 86400, HAN = [["Không hạn", 0], ["1 ngày", 1], ["3 ngày", 3], ["7 ngày", 7], ["15 ngày", 15], ["30 ngày", 30], ["90 ngày", 90]];
 export const chuHan = (h, nay = Date.now() / 1000) => { if (!h) return ""; const con = h - nay, d = new Date(h * 1000), n = `(${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")})`; return con <= 0 ? "Hết hạn " + n : con < NGAY ? `Còn ${Math.max(1, Math.floor(con / 3600))} giờ ${n}` : `Còn ${Math.round(con / NGAY)} ngày ${n}`; };
-const tin = (r) => `Mời bạn vào Room ${r.ten} trên AutoFree.\n1. Cài app AutoFree: https://hainv77.github.io/autofree-mu/\n2. Chép cả tin này, mở app, bấm Cùng chơi rồi Vào room.\n3. Bấm Dán rồi bấm Vào.\nMã room: ${r.ma}${"hm" in r ? "\nMã dùng được trong 12 giờ." : ""}`;
+const tin = (r) => `Mời bạn vào Room ${r.ten} trên TreoPro.\n1. Cài app TreoPro: https://hainv77.github.io/autofree-mu/\n2. Chép cả tin này, mở app, bấm Cùng chơi rồi Vào room.\n3. Bấm Dán rồi bấm Vào.\nMã room: ${r.ma}${"hm" in r ? "\nMã dùng được trong 12 giờ." : ""}`;
 
 export class Room {
   /** b: { hop, ve, moRoom(ma), nhapMa(l) } cua app.js. */
